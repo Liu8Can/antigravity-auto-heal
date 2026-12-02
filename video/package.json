@@ -1,7 +1,7 @@
 {
   "name": "video",
   "version": "1.0.0",
-  "description": "My Remotion video",
+  "description": "Intro video for antigravity-auto-heal",
   "repository": {},
   "license": "UNLICENSED",
   "engines": {
@@ -27,7 +27,9 @@
     "dev": "remotion studio",
     "build": "remotion bundle",
     "upgrade": "remotion upgrade",
-    "lint": "eslint src && tsc"
+    "lint": "eslint src && tsc",
+    "audio": "node scripts/make-audio.mjs",
+    "render": "node scripts/make-audio.mjs && remotion render Intro out/silent.mp4 --crf=17 && ffmpeg -y -i out/silent.mp4 -i out/audio.wav -c:v libx264 -preset slow -crf 24 -pix_fmt yuv420p -c:a aac -b:a 160k -shortest -movflags +faststart ../docs/intro.mp4"
   },
   "allowScripts": {
     "esbuild": false

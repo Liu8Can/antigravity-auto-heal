@@ -3,7 +3,7 @@
 > **彻底颠覆传统“手动复制替换 asar”的全新一代 Electron 自动化自愈与自进化本地化体系**。  
 > 专为 Google Antigravity 高频敏捷迭代（每 3~5 天一次静默更新）设计，实现 **100% 零人工介入、开机毫秒级自愈、语法熔断零事故、后台差分自进化**。
 
-🎬 **43 秒看懂本项目**：[docs/intro.mp4](docs/intro.mp4)（视频源码在 [`video/`](video/)，基于 Remotion，可自行修改重渲染）
+🎬 **42 秒看懂本项目**：[docs/intro.mp4](docs/intro.mp4)（视频源码在 [`video/`](video/)，基于 Remotion，可自行修改重渲染）
 
 ---
 
@@ -89,6 +89,20 @@ antigravity-auto-heal/
 ---
 
 ## 🚀 快速上手
+
+### 0. 最省心方式：直接交给你的 AI 自动部署（推荐新手）
+如果你正在使用 **Antigravity / Cursor / Claude Code** 等 AI 编程助手，不需要手动看步骤，直接把下面这段话复制发给你的 AI，它会自动帮你克隆仓库、检查环境并建好快捷方式：
+
+```text
+请帮我部署这个 Antigravity 自动自愈汉化项目：
+https://github.com/Liu8Can/antigravity-auto-heal
+
+请按以下步骤自动完成：
+1. 把仓库 git clone 到我电脑上一个固定目录（不要放临时文件夹）。
+2. 检查我本机是否安装了 Node.js (>=18) 和 Antigravity，并运行 `node tool/auto-heal.js --status` 确认环境。
+3. 帮我先执行一次自愈汉化，并在桌面创建一个快捷方式，指向仓库里的 `启动Antigravity(带自动自愈).bat`（如果我平时用代理，提示我怎么配或自动走系统代理）。
+4. 完成后告诉我怎么验证生效、以及以后怎么用 `git pull` 更新词库。
+```
 
 ### 1. 前置依赖
 - [Node.js](https://nodejs.org/) (>= 18.0.0)

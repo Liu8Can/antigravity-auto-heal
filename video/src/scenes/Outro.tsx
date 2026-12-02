@@ -1,40 +1,66 @@
 import React from "react";
-import { AbsoluteFill, useCurrentFrame } from "remotion";
-import { Backdrop, mono, p, rise, T } from "../theme";
-import { HealRing } from "./Title";
+import { interpolate, useCurrentFrame } from "remotion";
+import { C, Line, lin, mono, p, Seal, serif, Stage } from "../theme";
+
+export const OUTRO_STAMP = 90;
 
 export const Outro: React.FC = () => {
   const frame = useCurrentFrame();
   return (
-    <Backdrop>
-      <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", textAlign: "center" }}>
-        <div style={{ opacity: p(frame, 0, 12) }}>
-          <HealRing size={170} start={2} />
-        </div>
-        <div style={{ fontSize: 110, fontWeight: 800, marginTop: 26, ...rise(frame, 10) }}>
-          双击启动，剩下的交给它。
-        </div>
-        <div
-          style={{
-            marginTop: 50,
-            fontFamily: mono,
-            fontSize: 46,
-            padding: "24px 44px",
-            borderRadius: 18,
-            backgroundColor: T.panel,
-            border: `2px solid ${T.ok}66`,
-            ...rise(frame, 24),
-          }}
-        >
-          <span style={{ color: T.ok }}>▶</span> 启动Antigravity(带自动自愈).bat
-        </div>
-        <div style={{ marginTop: 56, fontFamily: mono, fontSize: 44, color: T.text, ...rise(frame, 38) }}>
+    <Stage bg={C.ink} color={C.paper} dur={180}>
+      <div
+        style={{
+          position: "absolute",
+          left: 140,
+          top: 150,
+          fontFamily: serif,
+          fontWeight: 900,
+          fontSize: 210,
+          lineHeight: 1.16,
+        }}
+      >
+        <Line at={2}>双击，</Line>
+        <Line at={10}>然后忘了它。</Line>
+      </div>
+
+      <div
+        style={{
+          position: "absolute",
+          left: 140,
+          top: 690,
+          fontFamily: mono,
+          fontSize: 46,
+          display: "flex",
+          alignItems: "center",
+          gap: 24,
+          opacity: p(frame, 30, 12),
+        }}
+      >
+        <span style={{ color: C.red }}>▶</span>
+        启动Antigravity(带自动自愈).bat
+      </div>
+
+      <div
+        style={{
+          position: "absolute",
+          left: 140,
+          right: 140,
+          bottom: 84,
+          borderTop: `3px solid ${C.paper}`,
+          paddingTop: 30,
+          display: "flex",
+          flexDirection: "column",
+          gap: 14,
+          clipPath: `inset(0px ${(1 - interpolate(frame, [44, 70], [0, 1], lin)) * 100}% 0px 0px)`,
+        }}
+      >
+        <span style={{ fontFamily: mono, fontSize: 44, fontWeight: 700 }}>
           github.com/Liu8Can/antigravity-auto-heal
-        </div>
-        <div style={{ marginTop: 16, fontSize: 34, color: T.dim, ...rise(frame, 44) }}>
-          MIT 开源 · Node.js ≥ 18 · Python 3.8+
-        </div>
-      </AbsoluteFill>
-    </Backdrop>
+        </span>
+        <span style={{ fontSize: 30, color: C.grey }}>MIT 开源 · 架构可迁移到多数 Electron 应用</span>
+      </div>
+
+      <Seal at={OUTRO_STAMP} size={280} style={{ position: "absolute", right: 170, top: 470 }} />
+    </Stage>
   );
 };
