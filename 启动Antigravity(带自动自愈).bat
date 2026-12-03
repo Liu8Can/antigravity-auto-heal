@@ -36,10 +36,11 @@ if "%PROXY_URL%"=="" echo [网络环境] 未检测到开启的系统代理，使
 :: 2. 自愈检测 (官方更新或汉化引擎有更新时，自动清理残留托盘进程并静默修补；未安装 Node.js 时跳过)
 where node >nul 2>nul && node "%~dp0tool\auto-heal.js" --from-launcher
 
-:: 3. 动态寻找主程序路径并启动 (兼容所有 Windows 用户环境)
-set "APP_EXE=%LOCALAPPDATA%\Programs\antigravity\Antigravity.exe"
-if exist "%APP_EXE%" (
-    start "" "%APP_EXE%" %*
-) else (
-    start "" "Antigravity.exe" %*
-)
+:: 3. 动态寻找主程序路径并启动 (兼容默认用户目录、Program Files 与 PATH)
+set "APP_EXE="
+if exist "%LOCALAPPDATA%\Programs\antigravity\Antigravity.exe" set "APP_EXE=%LOCALAPPDATA%\Programs\antigravity\Antigravity.exe"
+if "%APP_EXE%"=="" if exist "%ProgramFiles%\Antigravity\Antigravity.exe" set "APP_EXE=%ProgramFiles%\Antigravity\Antigravity.exe"
+if "%APP_EXE%"=="" if exist "%ProgramFiles(x86)%\Antigravity\Antigravity.exe" set "APP_EXE=%ProgramFiles(x86)%\Antigravity\Antigravity.exe"
+
+if not "%APP_EXE%"=="" start "" "%APP_EXE%" %*
+if "%APP_EXE%"=="" start "" "Antigravity.exe" %*

@@ -1,18 +1,27 @@
 @echo off
-title Antigravity ×Ô¶¯»¯ºº»¯¹¤¾ß
+chcp 65001 >nul
+title Antigravity ç¦»çº¿æ±‰åŒ–åŒ…æ„å»ºå·¥å…·
 echo ========================================================
-echo   Antigravity 2.0+ ¸ß¸´ÓÃ×Ô¶¯»¯ºº»¯¹¤¾ß
+echo   Antigravity ç¦»çº¿ .asar æ±‰åŒ–åŒ…æ„å»ºå·¥å…· (é«˜çº§æ‰‹åŠ¨æ¨¡å¼)
+echo   æç¤ºï¼šæ—¥å¸¸ä½¿ç”¨è¯·ç›´æ¥åŒå‡»ã€Œä¸€é”®å®‰è£…ä¸é…ç½®.batã€
 echo ========================================================
 echo.
 
-node "%~dp0tool\builder.js"
+where node >nul 2>nul
+if errorlevel 1 (
+  echo [é”™è¯¯] æœªæ£€æµ‹åˆ° Node.jsï¼Œè¯·å…ˆå‰å¾€ https://nodejs.org/ å®‰è£… Node.js 18+ã€‚
+  pause
+  exit /b 1
+)
+
+node "%~dp0tool\builder.js" %*
 
 if errorlevel 1 (
   echo.
-  echo [´íÎó] ºº»¯¹¹½¨Ê§°Ü£¬Çë¼ì²é¿ØÖÆÌ¨´íÎóĞÅÏ¢¡£
+  echo [é”™è¯¯] æ±‰åŒ–æ„å»ºå¤±è´¥ï¼Œè¯·æ£€æŸ¥æ§åˆ¶å°é”™è¯¯ä¿¡æ¯ã€‚
   pause
 ) else (
   echo.
-  echo [Íê³É] ºº»¯ÎÄ¼şÒÑ³É¹¦Éú³É£¡
+  echo [å®Œæˆ] æ±‰åŒ–æ–‡ä»¶å·²æˆåŠŸç”Ÿæˆï¼
   pause
 )

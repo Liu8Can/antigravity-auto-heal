@@ -7,18 +7,20 @@
 //   --from-launcher   invoked by the .bat launcher right before starting the app
 //   --force           rebuild even if the installed build is up to date
 //   --replace-live    overwrite app.asar even while Antigravity is running (not recommended)
+//   --restore         restore the pristine official app.asar from app.asar.bak (uninstall localization)
 //   --status          print the detected state and exit without changing anything
+//   --help, -h        print usage help
 'use strict';
 
 const fs = require('fs');
 const path = require('path');
 const { execSync, spawn } = require('child_process');
 const patcher = require('./lib/patcher');
+const { locateAntigravity } = require('./lib/locate');
 
-const localAppData = process.env.LOCALAPPDATA || path.join(process.env.USERPROFILE || '', 'AppData', 'Local');
-const RES_DIR = path.join(localAppData, 'Programs', 'antigravity', 'resources');
-const ASAR_PATH = process.env.ANTIGRAVITY_ASAR || path.join(RES_DIR, 'app.asar');
-const ASAR_BAK = process.env.ANTIGRAVITY_ASAR_BAK || path.join(path.dirname(ASAR_PATH), 'app.asar.bak');
+const located = locateAntigravity();
+const ASAR_PATH = located.asar;
+const ASAR_BAK = located.backup;
 const DATA_DIR = path.join(process.env.APPDATA || path.join(process.env.USERPROFILE || '', 'AppData', 'Roaming'), 'Antigravity', 'i18n');
 const UNTRANSLATED_FILE = path.join(DATA_DIR, 'untranslated.json');
 const TOOL_DIR = __dirname;
@@ -76,20 +78,72 @@ function appVersionOf(asarPath) {
   }
 }
 
+function restoreOriginal() {
+  const bak = patcher.inspect(ASAR_BAK);
+  if (bak.state !== 'pristine') {
+    console.error(`${TAG} 找不到可用的官方原版备份 (${ASAR_BAK}, 状态: ${bak.state})，无法还原。`);
+    process.exitCode = 1;
+    return;
+  }
+  if (isAntigravityRunning()) {
+    if (!isWindowOpen()) {
+      killAntigravity();
+    } else {
+      console.error(`${TAG} 检测到 Antigravity 正在运行，请先完全关闭 Antigravity 后再执行还原。`);
+      process.exitCode = 1;
+      return;
+    }
+  }
+  try {
+    const bakBuf = fs.readFileSync(ASAR_BAK);
+    patcher.writeFileAtomic(ASAR_PATH, bakBuf);
+    removeQuietly(STAGED_ASAR);
+    console.log(`${TAG} 已成功还原为官方原版英文界面 (${ASAR_PATH})。`);
+  } catch (e) {
+    console.error(`${TAG} 还原失败: ${e.message}`);
+    process.exitCode = 1;
+  }
+}
+
 function heal() {
+  if (args.has('--help') || args.has('-h')) {
+    console.log([
+      'Antigravity Auto-Heal 自愈守护程序',
+      '',
+      '用法: node tool/auto-heal.js [选项]',
+      '  --status          查看当前安装路径、汉化状态与版本戳 (不改动任何文件)',
+      '  --force           强制基于官方原版备份重新构建汉化包',
+      '  --restore         一键还原为官方原版英文界面 (卸载汉化)',
+      '  --from-launcher   由启动器调用，官方更新后自动清理残留托盘进程',
+      '  --replace-live    在主程序运行时强行覆写 app.asar (不推荐)'
+    ].join('\n'));
+    return;
+  }
+
+  if (args.has('--restore')) {
+    restoreOriginal();
+    return;
+  }
+
   const cur = patcher.inspect(ASAR_PATH);
   const toolHash = patcher.currentToolHash();
 
   if (args.has('--status')) {
     console.log(JSON.stringify({
-      asar: ASAR_PATH, installed: cur, backup: patcher.inspect(ASAR_BAK), staged: patcher.inspect(STAGED_ASAR),
+      asar: ASAR_PATH, exe: located.exe, locateSource: located.source,
+      installed: cur, backup: patcher.inspect(ASAR_BAK), staged: patcher.inspect(STAGED_ASAR),
       toolHash, upToDate: cur.state === 'localized' && cur.stamp.tool === toolHash,
       running: isAntigravityRunning(), windowOpen: isWindowOpen()
     }, null, 2));
     return;
   }
 
-  if (cur.state === 'missing') return;
+  if (cur.state === 'missing') {
+    if (!args.has('--from-launcher')) {
+      console.error(`${TAG} 未找到 Antigravity 安装文件 (${ASAR_PATH})。如果安装在自定义目录，请设置环境变量 ANTIGRAVITY_ASAR。`);
+    }
+    return;
+  }
   if (cur.state === 'invalid') {
     console.error(`${TAG} 无法解析 app.asar (${cur.error})，已跳过。`);
     return;

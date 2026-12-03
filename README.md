@@ -1,97 +1,18 @@
 # Antigravity Auto-Heal (反重力无感自愈汉化体系)
 
-> **彻底颠覆传统“手动复制替换 asar”的全新一代 Electron 自动化自愈与自进化本地化体系**。  
-> 专为 Google Antigravity 高频敏捷迭代（每 3~5 天一次静默更新）设计，实现 **100% 零人工介入、开机毫秒级自愈、语法熔断零事故、后台差分自进化**。
+> **告别“官方一更新，汉化就失效，到处找包手动覆盖”**。  
+> 专为 Google Antigravity（Windows）设计的**零第三方依赖、开机 50 毫秒无感自愈、语法熔断零事故、可一键还原**的自动化汉化工具。
 
 🎬 **42 秒看懂本项目**：[docs/intro.mp4](docs/intro.mp4)（视频源码在 [`video/`](video/)，基于 Remotion，可自行修改重渲染）
 
 ---
 
-## 💡 为什么我们需要全新的思路？
+## 🚀 小白 30 秒上手（二选一）
 
-### 传统汉化方案的致命硬伤
-全网现有的主流汉化模式都是：**作者手工解包修改 -> 重新打包 asar -> 上传网盘 -> 用户每次手动下载覆盖**。
-- **与版本强绑定，更新即失效**：现代桌面端工具多采用 3~5 天一次的高频静默更新。官方一更新，汉化直接被覆盖失效；若强行用旧版 asar 覆盖，新功能丢失甚至导致主进程白屏报错。
-- **维护成本沉重**：作者疲于切包，用户每次更新都要重新走一遍“关闭软件-找路径-粘贴覆盖”的繁琐流程。
+**前置要求**：电脑已安装 **Google Antigravity** 和 **[Node.js (18 及以上版本)](https://nodejs.org/)**（无需 `npm install`，零第三方依赖；Python 3.8+ 为可选项，仅后台采掘使用）。
 
-### 本项目的破局理念：三位一体自动化闭环
-1. **解耦业务代码（运行时动态 DOM + 主进程 Hook）**：不碰底层复杂压缩混淆的业务源码，通过轻量 `preload.js` 在渲染进程使用高性能微任务队列批量拦截替换 DOM，主进程 Hook 原生菜单与弹窗。
-2. **零点击启动自愈环（Auto-Healing Daemon）**：启动瞬间自动差分比对。检测到官方静默更新后，毫秒级将官方新版本归档为纯净母本，就地安全注入，启动即汉化。
-3. **后台采掘自进化（Autonomous Harvester）**：后台自动比对新增未翻译词条，配合专业软件工程术语库与代理翻译对齐，自动热升级本地词典。
-
----
-
-## 🏛️ 体系架构全景图
-
-```mermaid
-flowchart TD
-    subgraph S1["【启动自愈层】 auto-heal.js"]
-        A["用户启动 Antigravity"] --> B{"检测主程序 app.asar<br/>是否包含汉化标记"}
-        B -->|"已汉化 (正常启动)"| C["毫秒级直启主程序"]
-        B -->|"检测到官方更新覆盖"| D["【防御 1】同步刷新母本<br/>app.asar -> app.asar.bak"]
-        D --> E["解包官方纯净母本<br/>(自动挂载 companion 链接)"]
-        E --> F["【防御 2】幂等安全注入<br/>engine.js 与 main-hook.js"]
-        F --> G{"【防御 3】语法编译门禁<br/>node --check 全量校验"}
-        G -->|"校验发现错误"| H["🚨 立即熔断中止<br/>放弃覆盖，保护主程序安全"]
-        G -->|"校验 100% 通过"| I["重新打包并安全覆盖<br/>正常拉起汉化版主程序"]
-    end
-
-    subgraph S2["【后台自进化层】 harvester.py"]
-        I -.->|"后台静默派生"| J["提取新版新增 UI 字符串"]
-        J --> K["专业工程术语库对齐<br/>+ 智能翻译转换"]
-        K --> L["增量合入本地词典库<br/>并通过 AST 语法校验"]
-        L --> M["生成 .new_words_ready 标记<br/>待下次启动无感热升级"]
-    end
-```
-
----
-
-## 🛡️ 核心四大防御机制 (Safety Guardrails)
-
-在经历实战检验与演进中，本项目固化了四重工业级安全防护：
-
-1. **纯净母本唯一提取源原则（Source of Truth）**：
-   - 提取代码永远来自官方未修改的原版备份 `app.asar.bak`。
-   - 官方更新时，母本自动刷新为新版本原版；词典更新时，永远在纯净母本上做加法，**彻底根绝在已修改代码上“叠罗汉”追加导致变量重复定义的崩溃（如 `SyntaxError: Identifier has already been declared`）**。
-2. **幂等性注入查重（Idempotency Guard）**：
-   - 每一个文件注入点均自带代码指纹校验（如 `if (!mContent.includes('const menuTranslationMap'))`），确保多次执行绝对不重复添加同一段代码。
-3. **打包前语法熔断器（Pre-pack Syntax Gate）**：
-   - 在重新封装为 `.asar` 之前，必须对所有修改过的 `.js` 文件逐一做进程内编译检查（等价于 `node --check`）。
-   - 整个构建在内存中完成，只要任何一处报错就直接放弃，绝不修改用户软件目录的主文件；写入时先落临时文件再原子改名。
-4. **单字兜底收敛防线（Strict Single-Word Fallback）**：
-   - 严禁对未收录的多词短语进行盲目逐词拆解替换，**彻底根绝类似 `Open Links In` 被拆解翻译成 `打开 Links In` 的半中半英夹杂现象**。
-   - 多词短语必须整句精确命中词典；未收录则完整保持优雅的英文原样。
-
----
-
-## 📁 目录结构
-
-```text
-antigravity-auto-heal/
-├── tool/
-│   ├── runtime/
-│   │   ├── engine.js         # 渲染进程 DOM 汉化引擎 (MutationObserver 批量微任务优化)
-│   │   └── main-hook.js      # 主进程原生菜单 (Menu) 与系统弹窗 (dialog) Hook
-│   ├── lib/
-│   │   ├── asar.js           # 零依赖 asar 读取与内存重打包器 (不再依赖 npx / 联网)
-│   │   └── patcher.js        # 注入 + 语法门禁 + 构建版本戳 (自愈与手动构建共用同一份逻辑)
-│   ├── auto-heal.js          # 无感静默自愈守护核心 (母本同步 + 版本戳比对)
-│   ├── builder.js            # 手动离线构建入口
-│   └── harvester.py          # 后台采掘器 (只写外部词库，绝不改动 engine.js)
-├── 启动Antigravity(带自动自愈).bat  # 毫秒级自愈的一键启动器 (支持可选自定义代理)
-├── 一键汉化新版.bat                     # 手动本地一键编译构建脚本 (CMD 环境)
-├── 一键汉化新版.ps1                     # 手动本地一键编译构建脚本 (PowerShell 7+ 环境)
-├── package.json
-├── .gitignore
-└── README.md
-```
-
----
-
-## 🚀 快速上手
-
-### 0. 最省心方式：直接交给你的 AI 自动部署（推荐新手）
-如果你正在使用 **Antigravity / Cursor / Claude Code** 等 AI 编程助手，不需要手动看步骤，直接把下面这段话复制发给你的 AI，它会自动帮你克隆仓库、检查环境并建好快捷方式：
+### 方式 A：直接交给你的 AI 自动部署（最省心，推荐）
+如果你正在使用 **Antigravity / Cursor / Claude Code** 等 AI 助手，什么都不用自己点，直接复制下面这段话发给 AI：
 
 ```text
 请帮我部署这个 Antigravity 自动自愈汉化项目：
@@ -99,47 +20,139 @@ https://github.com/Liu8Can/antigravity-auto-heal
 
 请按以下步骤自动完成：
 1. 把仓库 git clone 到我电脑上一个固定目录（不要放临时文件夹）。
-2. 检查我本机是否安装了 Node.js (>=18) 和 Antigravity，并运行 `node tool/auto-heal.js --status` 确认环境。
-3. 帮我先执行一次自愈汉化，并在桌面创建一个快捷方式，指向仓库里的 `启动Antigravity(带自动自愈).bat`（如果我平时用代理，提示我怎么配或自动走系统代理）。
-4. 完成后告诉我怎么验证生效、以及以后怎么用 `git pull` 更新词库。
+2. 运行 `node tool/setup.js` 自动检查环境、完成首次汉化，并在桌面和开始菜单创建原生图标快捷方式。
+3. 运行 `node tool/auto-heal.js --status` 告诉我当前状态、以及如果软件正在运行需要怎么重启生效。
 ```
 
-### 1. 前置依赖
-- [Node.js](https://nodejs.org/) (>= 18.0.0)
-- Python 3.8+ (用于后台差分采掘)
+### 方式 B：手动 3 步搞定（纯鼠标操作）
+1. **下载代码**：点击页面右上角绿色 **`Code` -> `Download ZIP`** 并解压到一个固定文件夹（或执行 `git clone https://github.com/Liu8Can/antigravity-auto-heal.git`）。
+2. **双击配置**：双击根目录下的 **`一键安装与配置.bat`**。它会自动：
+   - 检查 Node.js 环境并自动定位本机 Antigravity 安装位置；
+   - 备份官方原版 `app.asar.bak`，在内存中完成汉化注入与语法校验；
+   - 在**桌面**和**开始菜单**生成带 Antigravity 原生图标、无黑框闪烁的 **`Antigravity (自动汉化)`** 快捷方式。
+3. **日常使用**：以后直接双击桌面的 **`Antigravity (自动汉化)`** 启动即可。官方静默升级后，下次启动会在约 50 毫秒内自动恢复汉化。
 
-### 2. 日常启动（推荐）
-直接运行根目录下的 **`启动Antigravity(带自动自愈).bat`**（或为其创建桌面快捷方式）。  
-启动器会静默完成自愈检查（已汉化时约 0.2 秒，需要重建时整包注入与校验约 50 毫秒），随后拉起 Antigravity 主程序。若您的网络需要走特定代理端口（如 7890/7897），可随时右键编辑该脚本顶部的可选代理配置。
+---
 
-除官方更新外，本仓库的 `engine.js` / `main-hook.js` 有改动（例如 `git pull` 拿到新词典）时，下次启动也会自动重建，无需手动 `--force`。查看当前状态：
+## ❓ 常见问题 (FAQ)
+
+<details>
+<summary><b>1. 想卸载汉化、恢复官方原版英文怎么办？</b></summary>
+
+在项目目录打开终端执行一条命令即可无损还原（不会影响你的聊天记录和配置）：
 ```bash
-node tool/auto-heal.js --status
+node tool/auto-heal.js --restore
 ```
+也可以直接运行 `npm run restore`。还原后删掉桌面的 `Antigravity (自动汉化)` 快捷方式即可。
+</details>
 
-### 3. 词库与在线机翻兜底
-- **内置词典**（`tool/runtime/engine.js`）为人工校对词条，是唯一随仓库发布的词库，采掘器不会改写它。
-- **外部增量词库**位于 `%APPDATA%\Antigravity\i18n\custom_dict.json`，由运行期机翻兜底与采掘器写入。它放在用户数据目录而非安装目录，官方更新不会清空它。
-- 机翻兜底只处理界面上的**多词英文短语**，会把该短语发送给 Google 翻译 / MyMemory。文件树、路径面包屑、PDF 文本、AI 回复正文、对话标题与项目名一律不采集、不翻译。
-- 如不希望任何界面文本外发，设置环境变量 `ANTIGRAVITY_I18N_NO_MT=1`，或在 `%APPDATA%\Antigravity\i18n\` 下新建一个名为 `no_mt` 的空文件即可彻底关闭。
+<details>
+<summary><b>2. 我平时开着代理软件（Clash / v2ray / Verge 等），需要改端口吗？</b></summary>
 
-### 4. 手动本地构建
-若您需要单独为某一版本生成汉化后的 `.asar` 离线包：
-```bash
-node tool/builder.js "app2.28.0 未汉化.asar" "app2.28.0 已汉化.asar"
+**一般不需要。** 启动器会自动读取 Windows 系统代理设置并提取当前真实端口；未开启系统代理时则保持纯净直连。  
+如果你使用的是 TUN 模式或想手动固定某个端口，右键编辑 `启动Antigravity(带自动自愈).bat`，取消第 12 行 `CUSTOM_PROXY` 的注释并填入端口即可。
+</details>
+
+<details>
+<summary><b>3. 官方更新完重启后，怎么看到还是英文？</b></summary>
+
+官方安装器更新完成后会自动强行拉起一个英文进程。你只需关闭 Antigravity，然后通过桌面的 **`Antigravity (自动汉化)`** 快捷方式重新启动即可（启动器会自动清理系统托盘里残留的后台进程，并立刻完成新版汉化注入）。  
+随时可以运行 `node tool/auto-heal.js --status` 查看当前状态。
+</details>
+
+<details>
+<summary><b>4. 词库在哪里？不希望任何界面文本外发机翻怎么关？</b></summary>
+
+- **内置词典**（`tool/runtime/engine.js`）为人工校对词条，随本仓库更新，采掘器不会改写它。以后想获取最新词典，只需在仓库目录执行 `git pull`，下次启动会自动检测版本戳并重建。
+- **外部增量词库**位于 `%APPDATA%\Antigravity\i18n\custom_dict.json`，放在用户数据目录而非软件安装目录，官方更新不会清空它。
+- 在线机翻兜底只处理界面上的**多词英文短语**，文件树、路径面包屑、PDF 文本、AI 回复正文、对话标题与项目名一律不采集、不翻译。
+- 如需**彻底关闭在线机翻外发**，设置环境变量 `ANTIGRAVITY_I18N_NO_MT=1`，或在 `%APPDATA%\Antigravity\i18n\` 下新建一个名为 `no_mt` 的空文件即可。
+</details>
+
+<details>
+<summary><b>5. Antigravity 装在自定义目录，脚本找不到怎么办？</b></summary>
+
+默认会自动探测 `%LOCALAPPDATA%\Programs\antigravity`、`Program Files` 以及 Windows 卸载注册表。如果仍未找到，设置环境变量 `ANTIGRAVITY_ASAR` 指向你的 `app.asar` 完整路径即可。
+</details>
+
+---
+
+## 💡 为什么需要这套架构？
+
+传统 Electron 汉化方案是**“作者手工解包 -> 改代码 -> 重新打包上传网盘 -> 用户每次更新都手动覆盖”**，面对 Antigravity 每 3~5 天一次的静默更新几乎不可维护。
+
+本项目的破局思路是**三位一体自动化闭环**：
+1. **运行时解耦**：不改写混淆后的前端业务代码，通过 `preload.js` 在渲染进程使用微任务批量 `MutationObserver` 替换 DOM，主进程 Hook 原生菜单（`Menu`）与系统弹窗（`dialog`）。
+2. **零依赖内存自愈**：内置纯 Node.js 的 ASAR 读取与内存重打包器（`tool/lib/asar.js`），不依赖 `npx` 和联网，50 毫秒完成注入与校验。
+3. **四重安全防线**：
+   - **纯净母本原则**：永远只从官方原版备份 `app.asar.bak` 注入，绝不在已修改的包上“叠罗汉”二次追加。
+   - **幂等性指纹查重**：重复执行绝不重复注入。
+   - **内存语法熔断门禁**：写入磁盘前对所有修改过的 `.js` 文件做进程内编译检查（等价于 `node --check`），任何报错立即熔断，绝不写坏主程序；写入采用临时文件原子改名。
+   - **单字兜底收敛防线**：多词短语必须整句命中，避免出现半中半英夹杂的机翻乱码。
+
+```mermaid
+flowchart TD
+    A["双击「Antigravity (自动汉化)」"] --> B{"检测 app.asar 与构建版本戳"}
+    B -->|"已是最新汉化"| C["直接拉起主程序 (~0.2s)"]
+    B -->|"官方已更新 / 词典已升级"| D["同步或读取纯净母本 app.asar.bak"]
+    D --> E["纯内存幂等注入 engine.js + main-hook.js"]
+    E --> F{"进程内语法门禁校验"}
+    F -->|"校验失败"| G["🚨 立即熔断，不改动主程序"]
+    F -->|"100% 通过"| H["原子写入 app.asar (~50ms) 并拉起主程序"]
 ```
 
 ---
 
-## 🌐 通用性与复用评估
+## 📁 目录结构与常用命令
 
-本项目所采用的“母本自愈环 + 运行时 DOM 拦截 + 语法熔断门禁”架构，具有**极高的通用性（适配度约 85% ~ 90%）**。
+```text
+antigravity-auto-heal/
+├── 一键安装与配置.bat                # 👈 小白首次使用双击这里（自动检查环境+汉化+建快捷方式）
+├── 启动Antigravity(带自动自愈).bat    # 日常自愈启动器（快捷方式实际调用它，自动感知系统代理）
+├── 一键汉化新版.bat / .ps1           # 高级手动模式：离线生成独立的已汉化 .asar 文件
+├── tool/
+│   ├── setup.js                     # 一键安装与快捷方式生成向导
+│   ├── auto-heal.js                 # 无感静默自愈核心（支持 --status / --force / --restore）
+│   ├── builder.js                   # 手动离线构建入口
+│   ├── harvester.py                 # 后台采掘器（只写外部 custom_dict.json，绝不改动源码）
+│   ├── lib/
+│   │   ├── asar.js                  # 100% 通用、零依赖的 ASAR 读取与内存重打包器
+│   │   ├── locate.js                # Windows 安装目录自动探测器
+│   │   └── patcher.js               # 注入 + 语法门禁 + 构建版本戳（自愈与构建共用）
+│   └── runtime/
+│       ├── engine.js                # 渲染进程 DOM 汉化引擎 + 人工校对词库
+│       └── main-hook.js             # 主进程原生菜单与弹窗 Hook + 在线机翻 IPC 桥接
+├── docs/intro.mp4                   # 42 秒项目介绍视频
+└── video/                           # Remotion 视频源码
+```
 
-市面上绝大多数现代桌面工具（如 **Cursor**、**Claude Desktop**、**Postman**、**Slack**、**Notion** 等）底层均采用 Electron + `resources/app.asar` + `preload.js` 架构。迁移至其他软件仅需简单调整：
-1. **安全区黑名单类名**（如保护各软件特有的代码编辑器或思考链 class）。
-2. **专属领域术语词典库**。
+常用命令行速查：
+```bash
+npm run setup     # 一键安装配置与创建快捷方式
+npm run status    # 查看当前安装路径、汉化状态与版本戳
+npm run heal      # 手动触发一次自愈检查
+npm run restore   # 一键还原官方原版英文界面
+npm run check     # 对仓库内所有 JS 脚本执行语法检查
+```
 
-核心自愈逻辑、解包注入流程与语法门禁均可 100% 直接套用。
+---
+
+## 🌐 高度可复用：迁移到其他 Electron 软件
+
+本项目底层核心模块（尤其是 [`tool/lib/asar.js`](tool/lib/asar.js) 零依赖 ASAR 引擎、构建版本戳、语法门禁与原子写入机制）与具体软件完全解耦，适用于市面上绝大多数 Electron 桌面应用（如 **Cursor**、**Claude Desktop**、**Postman**、**Notion**、**Slack** 等）。
+
+如果你想把这套自愈汉化架构迁移到另一款 Electron 软件，**直接把下面这段话发给你的 AI 即可**：
+
+```text
+请参考这个仓库的自愈汉化架构：
+https://github.com/Liu8Can/antigravity-auto-heal
+
+帮我把它适配到【这里填目标软件名称，例如 Claude Desktop】：
+1. 直接复用 `tool/lib/asar.js`（零依赖纯内存 ASAR 重打包）以及 `patcher.js` 中的母本原则、语法门禁和版本戳机制。
+2. 修改 `tool/lib/locate.js` 中的默认安装路径与进程名检测逻辑。
+3. 检查目标软件 `app.asar` 中的 `preload` 和主进程菜单入口路径，调整 `tool/lib/patcher.js` 的注入点。
+4. 调整 `tool/runtime/engine.js` 中的安全区黑名单（保护代码编辑器与用户输入区）并替换专属术语词典。
+```
 
 ---
 
