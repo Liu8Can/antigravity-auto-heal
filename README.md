@@ -18,14 +18,14 @@
   <a href="#快速开始">快速开始</a> ·
   <a href="#为什么选它">为什么选它</a> ·
   <a href="#工作原理">工作原理</a> ·
-  <a href="#常用命令">常用命令</a> ·
+  <a href="#常用命令与目录结构">常用命令</a> ·
   <a href="#常见问题">常见问题</a> ·
   <a href="#复用到其他-electron-软件">跨软件复用</a>
 </p>
 
-> **42 秒演示视频**：[查看 `docs/intro.mp4`](docs/intro.mp4)（基于 Remotion 制作，源码在 [`video/`](video/)）
-
 </div>
+
+https://github.com/user-attachments/assets/587b2ae7-0a10-47fa-a973-fde236ca9b1b
 
 ---
 
@@ -135,8 +135,7 @@ antigravity-auto-heal/
 │   └── runtime/
 │       ├── engine.js                # 渲染进程 DOM 汉化引擎与人工校对词库
 │       └── main-hook.js             # 主进程原生菜单/弹窗 Hook 与 IPC 桥接
-├── docs/intro.mp4                   # 42 秒介绍视频
-└── video/                           # Remotion 视频源码
+└── video/                           # Remotion 演示视频源码（可自行修改重渲染）
 ```
 </details>
 
