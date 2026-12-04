@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="Antigravity Auto-Heal Banner">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#090D16" />
+      <stop offset="50%" stop-color="#0F172A" />
+      <stop offset="100%" stop-color="#0B1120" />
+    </linearGradient>
+    <radialGradient id="glowLeft" cx="18%" cy="25%" r="55%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glowRight" cx="85%" cy="80%" r="50%">
+      <stop offset="0%" stop-color="#818CF8" stop-opacity="0.26" />
+      <stop offset="100%" stop-color="#818CF8" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="50%" stop-color="#60A5FA" />
+      <stop offset="100%" stop-color="#A78BFA" />
+    </linearGradient>
+    <linearGradient id="pillBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E293B" stop-opacity="0.9" />
+      <stop offset="100%" stop-color="#0F172A" stop-opacity="0.9" />
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#94A3B8" stroke-opacity="0.06" stroke-width="1" />
+    </pattern>
+  </defs>
+
+  <!-- Card Background -->
+  <rect x="0" y="0" width="1200" height="320" rx="20" fill="url(#bg)" />
+  <rect x="0" y="0" width="1200" height="320" rx="20" fill="url(#grid)" />
+  <rect x="0" y="0" width="1200" height="320" rx="20" fill="url(#glowLeft)" />
+  <rect x="0" y="0" width="1200" height="320" rx="20" fill="url(#glowRight)" />
+  <rect x="1" y="1" width="1198" height="318" rx="19" fill="none" stroke="#334155" stroke-opacity="0.65" stroke-width="1.5" />
+
+  <!-- Top Subtle Accent Line -->
+  <rect x="440" y="28" width="320" height="3" rx="1.5" fill="url(#accent)" opacity="0.85" />
+
+  <!-- Geometric Emblem -->
+  <g transform="translate(572, 48)">
+    <rect x="0" y="0" width="56" height="56" rx="14" fill="#0F172A" stroke="url(#accent)" stroke-width="2" />
+    <path d="M28 13 L42 41 L35.5 41 L32.6 34.8 L23.4 34.8 L20.5 41 L14 41 Z M28 22.2 L25.4 29.2 L30.6 29.2 Z" fill="url(#accent)" />
+    <circle cx="44" cy="14" r="4" fill="#34D399" />
+  </g>
+
+  <!-- Main Title -->
+  <text x="600" y="158" text-anchor="middle" fill="#F8FAFC" font-size="44" font-weight="800" letter-spacing="-0.8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif">
+    Antigravity Auto-Heal
+  </text>
+
+  <!-- Subtitle -->
+  <text x="600" y="196" text-anchor="middle" fill="#94A3B8" font-size="19" font-weight="500" letter-spacing="0.4" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif">
+    Google Antigravity 零依赖 · 50ms 无感自愈汉化体系
+  </text>
+
+  <!-- 4 Feature Pills -->
+  <g transform="translate(155, 232)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif">
+    <!-- Pill 1 -->
+    <rect x="0" y="0" width="205" height="44" rx="22" fill="url(#pillBg)" stroke="#38BDF8" stroke-opacity="0.4" stroke-width="1.2" />
+    <circle cx="24" cy="22" r="4.5" fill="#38BDF8" />
+    <text x="38" y="27" fill="#E2E8F0" font-size="14" font-weight="600">~50ms 纯内存自愈</text>
+
+    <!-- Pill 2 -->
+    <rect x="228" y="0" width="205" height="44" rx="22" fill="url(#pillBg)" stroke="#34D399" stroke-opacity="0.4" stroke-width="1.2" />
+    <circle cx="252" cy="22" r="4.5" fill="#34D399" />
+    <text x="266" y="27" fill="#E2E8F0" font-size="14" font-weight="600">零第三方 npm 依赖</text>
+
+    <!-- Pill 3 -->
+    <rect x="456" y="0" width="205" height="44" rx="22" fill="url(#pillBg)" stroke="#A78BFA" stroke-opacity="0.4" stroke-width="1.2" />
+    <circle cx="480" cy="22" r="4.5" fill="#A78BFA" />
+    <text x="494" y="27" fill="#E2E8F0" font-size="14" font-weight="600">语法门禁 · 零破坏</text>
+
+    <!-- Pill 4 -->
+    <rect x="684" y="0" width="205" height="44" rx="22" fill="url(#pillBg)" stroke="#FBBF24" stroke-opacity="0.4" stroke-width="1.2" />
+    <circle cx="708" cy="22" r="4.5" fill="#FBBF24" />
+    <text x="722" y="27" fill="#E2E8F0" font-size="14" font-weight="600">一键无损还原英文</text>
+  </g>
+</svg>
