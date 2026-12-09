@@ -15,7 +15,7 @@ const MAIN_HOOK_PATH = path.join(RUNTIME_DIR, 'main-hook.js');
 
 const ENGINE_MARKER = '// Antigravity 2.0 Chinese Localization Engine';
 const STAMP_FILE = 'i18n-stamp.json';
-const PATCHER_REV = 1; // bump when the injection logic below changes
+const PATCHER_REV = 2; // bump when the injection logic below changes
 
 function sha256(data) {
   return crypto.createHash('sha256').update(data).digest('hex');
@@ -165,7 +165,7 @@ function buildLocalized(sourceAsarPath) {
     }
   }
 
-  // 3. Tray menu
+  // 3. Tray menu (expression-level replacement, safe across both <=2.38 and >=2.39 formatRunningAgentsLabel)
   {
     const rel = 'dist/tray.js';
     let code = get(rel);
@@ -180,8 +180,10 @@ function buildLocalized(sourceAsarPath) {
           });
           contextMenu = electron_1.Menu.buildFromTemplate(translatedActions);`
         )
-        .replace("' agent' +", "' 个智能体正在运行';")
-        .replace("(count === 1 ? '' : 's') +\n                    ' running';", "if (count <= 0) countItem.label = '无正在运行的智能体';");
+        .replace(
+          /\(count > 0 \? `\$\{count\}` : 'No'\)\s*\+\s*' agent'\s*\+\s*\(count === 1 \? '' : 's'\)\s*\+\s*' running'/,
+          "(count > 0 ? `${count} 个智能体正在运行` : '无正在运行的智能体')"
+        );
       if (patched !== code) {
         touched.set(rel, patched);
         report.push(rel + ': 托盘菜单');
