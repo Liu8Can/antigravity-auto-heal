@@ -36,6 +36,13 @@ if "%PROXY_URL%"=="" echo [网络环境] 未检测到开启的系统代理，使
 :: 2. 自愈检测 (官方更新或汉化引擎有更新时，自动清理残留托盘进程并静默修补；未安装 Node.js 时跳过)
 where node >nul 2>nul && node "%~dp0tool\auto-heal.js" --from-launcher
 
+:: 2.5 沙箱代理补丁 (官方 v2.39+ 会给 agent 终端和 MCP 子进程注入随机端口的本地 MITM 代理
+:: 与临时 CA 变量，导致 gh / go / curl / AKShare / MCP 报 502 或 X509。此处把注入的代理和
+:: CA 变量清空，让流量回落到上面检测到的系统代理。签名定位，版本结构一变就自动跳过、不写字节。)
+where node >nul 2>nul && node "%~dp0tool\agy-sandbox-proxy.js" --apply --cert --quiet >"%TEMP%\agy-proxy-patch.log" 2>&1
+if errorlevel 3 echo [沙箱代理] 主程序仍占用二进制，本次跳过（下次启动自动应用，日志 %TEMP%\agy-proxy-patch.log）
+if errorlevel 2 if not errorlevel 3 echo [沙箱代理] 版本结构变化，补丁未应用，详见 %TEMP%\agy-proxy-patch.log
+
 :: 3. 动态寻找主程序路径并启动 (兼容默认用户目录、Program Files 与 PATH)
 set "APP_EXE="
 if exist "%LOCALAPPDATA%\Programs\antigravity\Antigravity.exe" set "APP_EXE=%LOCALAPPDATA%\Programs\antigravity\Antigravity.exe"

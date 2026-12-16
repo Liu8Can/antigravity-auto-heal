@@ -1,0 +1,7 @@
+# Batch and PowerShell files must keep CRLF on every platform.
+# A .bat with LF-only line endings makes the cmd parser split lines at the wrong
+# byte offsets: Chinese text gets read as a command name and the whole script
+# falls apart. Do not remove.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf

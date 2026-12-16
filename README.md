@@ -200,6 +200,48 @@ node tool/auto-heal.js --restore
 
 ---
 
+## 沙箱代理修复（v2.39+ 新增）
+
+官方 v2.39 之后，`language_server.exe` 会给 agent 终端和 MCP 子进程注入一套**随机端口的本地 MITM 代理**：
+
+```text
+HTTP_PROXY / HTTPS_PROXY / http_proxy / https_proxy -> http://127.0.0.1:<每次不同的随机端口>
+REQUESTS_CA_BUNDLE / SSL_CERT_FILE / PIP_CERT / CURL_CA_BUNDLE / GIT_SSL_CAINFO /
+NODE_EXTRA_CA_CERTS / npm_config_cafile / GRPC_DEFAULT_SSL_ROOTS_FILE_PATH / AWS_CA_BUNDLE
+                                                    -> %TEMP%\proxy_cert_<随机>.pem
+```
+
+后果：`gh.exe`、`go`、`curl`、`pip`、`python-requests`（AKShare）、MCP 连接一律报 `502 Bad Gateway` 或
+`x509: certificate signed by unknown authority`；就算把代理变量清掉，那 9 个证书变量还指着私家小证书，
+直连公网又会报 `unable to get local issuer certificate`。开 TUN 也没用——环境变量优先级更高，流量根本到不了网卡。
+
+本项目自带 `tool/agy-sandbox-proxy.js` 处理这件事：
+
+- **不写死偏移**。先在 `.rdata` 里定位 `HTTP_PROXY` 等 13 个键的字面量，再在 `.text` 里找引用它们的
+  `lea rcx,[rip+...]`，最后按「4 个代理键 + 9 个证书键聚在同一段 map 字面量里」这一形状挑出真正的注入点。
+  官方改了地址、改了函数布局都不影响；只有注入形状本身变了才会失效。
+- **改的是值不是键**。把每个条目装载「值长度」的那条 `mov rdx,[rsp+xx]` 换成 `xor rdx,rdx ; nop ; nop`，
+  键、map、监听器全都保留，只是注入的值变成空串——`requests`/`urllib`/`curl`/Go/Node 都当「未设置」，
+  流量回落到启动器已经探测到的系统代理或直连。
+- **版本结构一变自动放弃**。形状对不上就返回 `2`，一个字节都不写；二进制被占用返回 `3`，静默跳过。
+- **每次调用留一行日志**。`%TEMP%\agy-proxy-patch.log` 记录时间、模式、退出码和二进制路径。
+  启动器是隐藏窗口，出问题先看这个文件：`exit=2` 是注入形状变了，`exit=0` 是正常。
+- **键表允许漂移**。判定门槛是「同簇内 ≥2 个代理键且已知 13 个键里 ≥6 个命中」，
+  不是必须全中；Google 增删或改名一个变量，工具照旧工作，只打印 `WARN:` 提示少了一个。
+  真失效时用 `--explain` 打印候选簇和命中的键，对着重新定位。
+
+```powershell
+# 手动：双击 一键修复沙箱代理.bat，或
+node tool\agy-sandbox-proxy.js --status
+node tool\agy-sandbox-proxy.js --apply --cert
+node tool\agy-sandbox-proxy.js --revert
+```
+
+启动器 `启动Antigravity(带自动自愈).bat` 已接入第 2.5 步：自愈跑完、进程已清理之后，静默 `--apply --cert`，
+日志在 `%TEMP%\agy-proxy-patch.log`。官方每次更新替换 `language_server.exe` 后，下一次启动自动重打。
+
+首次打补丁时会在 `resources\bin\language_server.exe.agy-proxy.bak` 留一份原文件；`--revert` 从它恢复。
+
 ## 复用到其他 Electron 软件
 
 本项目的核心底座（[`tool/lib/asar.js`](tool/lib/asar.js) 零依赖纯内存 ASAR 引擎、母本自愈环、构建版本戳与语法熔断门禁）与具体软件解耦，可直接复用到 **Cursor、Claude Desktop、Postman、Notion、Slack** 等绝大多数 Electron 应用。
