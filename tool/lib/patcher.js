@@ -8,26 +8,31 @@ const path = require('path');
 const vm = require('vm');
 const crypto = require('crypto');
 const { Asar, peek, findEntry } = require('./asar');
+const officialI18n = require('./official-i18n');
 
 const RUNTIME_DIR = path.join(__dirname, '..', 'runtime');
 const ENGINE_PATH = path.join(RUNTIME_DIR, 'engine.js');
 const MAIN_HOOK_PATH = path.join(RUNTIME_DIR, 'main-hook.js');
+const OFFICIAL_LIB_PATH = path.join(__dirname, 'official-i18n.js');
 
 const ENGINE_MARKER = '// Antigravity 2.0 Chinese Localization Engine';
 const STAMP_FILE = 'i18n-stamp.json';
-const PATCHER_REV = 2; // bump when the injection logic below changes
+const PATCHER_REV = 3; // bump when the injection logic below changes
 
 function sha256(data) {
   return crypto.createHash('sha256').update(data).digest('hex');
 }
 
 // Fingerprint of everything that determines the localized output besides the pristine archive.
-// When engine.js / main-hook.js / this patcher change, installed builds are detected as stale.
-function currentToolHash() {
+// When engine.js / main-hook.js / this patcher / the mode change, installed builds are detected as stale.
+function currentToolHash(opts) {
+  const mode = (opts && opts.mode) || 'dict';
   const h = crypto.createHash('sha256');
   h.update(String(PATCHER_REV));
+  h.update(mode);
   h.update(fs.readFileSync(ENGINE_PATH));
   h.update(fs.readFileSync(MAIN_HOOK_PATH));
+  h.update(fs.readFileSync(OFFICIAL_LIB_PATH));
   h.update(fs.readFileSync(__filename));
   return h.digest('hex').slice(0, 16);
 }
@@ -119,7 +124,17 @@ const LITERAL_PATCHES = [
 
 // Builds the localized archive in memory. Throws on any failure (nothing is written by this function).
 // Returns { buffer, stamp, report } where report lists what was injected, for logging.
-function buildLocalized(sourceAsarPath) {
+//
+// opts.mode:
+//   'dict'     - hand-built dictionary engine (original behaviour)
+//   'official' - official language pack only (extract webui + gate + flags)
+//   'both'     - dictionary for leftovers + official pack for the web UI
+function buildLocalized(sourceAsarPath, opts) {
+  opts = opts || {};
+  const mode = opts.mode || 'dict';
+  const useDict = mode === 'dict' || mode === 'both';
+  const useOfficial = mode === 'official' || mode === 'both';
+
   const state = inspect(sourceAsarPath);
   if (state.state !== 'pristine') {
     throw new Error('源文件不是官方原版 asar (状态: ' + state.state + ')，拒绝在已修改的包上二次注入: ' + sourceAsarPath);
@@ -127,21 +142,23 @@ function buildLocalized(sourceAsarPath) {
 
   const sourceBuf = fs.readFileSync(sourceAsarPath);
   const asar = new Asar(sourceBuf);
-  const engineCode = fs.readFileSync(ENGINE_PATH, 'utf-8').trim();
+  const engineCode = useDict ? fs.readFileSync(ENGINE_PATH, 'utf-8').trim() : '';
   const hookCode = fs.readFileSync(MAIN_HOOK_PATH, 'utf-8');
   const touched = new Map(); // relPath -> code
   const report = [];
 
   const get = (rel) => (touched.has(rel) ? touched.get(rel) : asar.readText(rel));
 
-  // 1. Renderer engine -> preload scripts
-  if (!asar.has('dist/preload.js')) throw new Error('未找到 dist/preload.js，官方包结构已变化');
-  for (const rel of ['dist/preload.js', 'dist/ideInstall/wizardPreload.js']) {
-    const code = get(rel);
-    if (code === null) continue;
-    if (!code.includes(ENGINE_MARKER)) {
-      touched.set(rel, code.trim() + '\n\n' + engineCode + '\n');
-      report.push(rel + ': 渲染进程汉化引擎');
+  // 1. Renderer engine -> preload scripts (dictionary mode only)
+  if (useDict) {
+    if (!asar.has('dist/preload.js')) throw new Error('未找到 dist/preload.js，官方包结构已变化');
+    for (const rel of ['dist/preload.js', 'dist/ideInstall/wizardPreload.js']) {
+      const code = get(rel);
+      if (code === null) continue;
+      if (!code.includes(ENGINE_MARKER)) {
+        touched.set(rel, code.trim() + '\n\n' + engineCode + '\n');
+        report.push(rel + ': 渲染进程汉化引擎');
+      }
     }
   }
 
@@ -208,6 +225,25 @@ function buildLocalized(sourceAsarPath) {
     }
   }
 
+  // 4.5 Official language pack: point the language server at the extracted
+  //     official bundle + locale (mode official / both).
+  if (useOfficial) {
+    const rel = 'dist/languageServer.js';
+    const code = get(rel);
+    if (code === null) throw new Error('未找到 dist/languageServer.js，无法注入官方语言包参数');
+    const injected = officialI18n.injectSpawnArgs(code, {
+      locale: opts.locale || 'zh-CN',
+      bundleDir: opts.bundleDir,
+    });
+    if (!injected.ok) throw new Error('官方语言包参数注入失败: ' + injected.error);
+    if (!injected.report || injected.report !== 'already present') {
+      touched.set(rel, injected.code);
+      report.push(rel + ': 官方语言包启动参数 (' + injected.report + ')');
+    } else {
+      report.push(rel + ': 官方语言包启动参数 (已存在)');
+    }
+  }
+
   // 5. Syntax gate: nothing gets written if any touched file fails to compile.
   for (const [rel, code] of touched) {
     assertValidJs(rel, code);
@@ -216,9 +252,13 @@ function buildLocalized(sourceAsarPath) {
 
   // 6. Build stamp
   const stamp = {
-    tool: currentToolHash(),
+    tool: currentToolHash({ mode }),
     source: sha256(sourceBuf).slice(0, 16),
-    builtAt: new Date().toISOString()
+    builtAt: new Date().toISOString(),
+    mode,
+    locale: opts.locale || null,
+    bundleDir: opts.bundleDir || null,
+    bundleSource: opts.bundleSource || null,
   };
   try {
     const pkg = JSON.parse(asar.readText('package.json') || '{}');

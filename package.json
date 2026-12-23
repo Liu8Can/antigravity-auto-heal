@@ -1,6 +1,6 @@
 {
   "name": "antigravity-auto-heal",
-  "version": "2.38.0",
+  "version": "2.42.0",
   "description": "Zero-touch self-healing & autonomous harvesting localization architecture for Google Antigravity",
   "main": "tool/auto-heal.js",
   "scripts": {
@@ -10,7 +10,7 @@
     "build": "node tool/builder.js",
     "harvest": "python tool/harvester.py",
     "status": "node tool/auto-heal.js --status",
-    "check": "node --check tool/auto-heal.js && node --check tool/setup.js && node --check tool/builder.js && node --check tool/lib/asar.js && node --check tool/lib/locate.js && node --check tool/lib/patcher.js && node --check tool/runtime/engine.js && node --check tool/runtime/main-hook.js"
+    "check": "node --check tool/auto-heal.js && node --check tool/setup.js && node --check tool/builder.js && node --check tool/lib/asar.js && node --check tool/lib/locate.js && node --check tool/lib/official-i18n.js && node --check tool/lib/patcher.js && node --check tool/runtime/engine.js && node --check tool/runtime/main-hook.js"
   },
   "keywords": [
     "antigravity",

@@ -16,6 +16,7 @@ const fs = require('fs');
 const path = require('path');
 const { execSync, spawn } = require('child_process');
 const patcher = require('./lib/patcher');
+const officialI18n = require('./lib/official-i18n');
 const { locateAntigravity } = require('./lib/locate');
 
 const located = locateAntigravity();
@@ -126,17 +127,25 @@ function heal() {
   }
 
   const cur = patcher.inspect(ASAR_PATH);
-  const toolHash = patcher.currentToolHash();
 
   if (args.has('--status')) {
+    const requestedRaw = String(process.env.ANTIGRAVITY_ZH_MODE || 'both').toLowerCase();
+    const statusMode = (requestedRaw === 'dict' || requestedRaw === 'official' || requestedRaw === 'both') ? requestedRaw : 'dict';
+    const toolHash = patcher.currentToolHash({ mode: statusMode });
     console.log(JSON.stringify({
       asar: ASAR_PATH, exe: located.exe, locateSource: located.source,
       installed: cur, backup: patcher.inspect(ASAR_BAK), staged: patcher.inspect(STAGED_ASAR),
-      toolHash, upToDate: cur.state === 'localized' && cur.stamp.tool === toolHash,
+      mode: statusMode,
+      bundleDir: officialI18n.defaultBundleDir(),
+      bundleStamp: fs.existsSync(officialI18n.defaultBundleDir() + '.stamp.json'),
+      toolHash, upToDate: cur.state === 'localized' && cur.stamp.tool === toolHash &&
+        (statusMode === 'dict' || cur.stamp.mode === statusMode),
       running: isAntigravityRunning(), windowOpen: isWindowOpen()
     }, null, 2));
     return;
   }
+
+  const toolHashFor = (m) => patcher.currentToolHash({ mode: m });
 
   if (cur.state === 'missing') {
     if (!args.has('--from-launcher')) {
@@ -153,8 +162,22 @@ function heal() {
   const force = args.has('--force');
   const fromLauncher = args.has('--from-launcher');
 
-  // Fast path: installed build is localized with the current engine + dictionary.
-  if (cur.state === 'localized' && cur.stamp.tool === toolHash && !force) {
+  // Resolve the translation mode (default: official language pack, extracted
+  // from language_server.exe). Falls back to dictionary mode when the pack
+  // cannot be extracted, so the UI never goes all-English by accident.
+  const cfg = officialI18n.resolveConfig(ASAR_PATH);
+  if (!cfg.ok) {
+    console.error(`${TAG} 官方语言包不可用（${cfg.error}），本次回退词典模式。`);
+  } else if (cfg.extracted) {
+    console.log(`${TAG} 已抽取官方语言包（${cfg.files} 个文件，${(cfg.bytes / 1048576).toFixed(1)} MB）→ ${cfg.bundleDir}`);
+  }
+  const mode = cfg.mode;
+  const toolHash = toolHashFor(mode);
+  const bundleMatches = (stamp) =>
+    mode === 'dict' || (stamp && stamp.mode === mode && stamp.bundleDir === cfg.bundleDir && stamp.bundleSource === cfg.bundleSource);
+
+  // Fast path: installed build is localized with the current mode and bundle.
+  if (cur.state === 'localized' && cur.stamp.tool === toolHash && bundleMatches(cur.stamp) && !force) {
     removeQuietly(STAGED_ASAR);
     if (fs.existsSync(UNTRANSLATED_FILE)) spawnHarvester();
     return;
@@ -198,7 +221,8 @@ function heal() {
   let buffer = null;
   let fromStaged = false;
   const staged = patcher.inspect(STAGED_ASAR);
-  if (!force && staged.state === 'localized' && staged.stamp.tool === toolHash && staged.stamp.source === bakId) {
+  if (!force && staged.state === 'localized' && staged.stamp.tool === toolHash &&
+      staged.stamp.source === bakId && bundleMatches(staged.stamp)) {
     try {
       buffer = fs.readFileSync(STAGED_ASAR);
       fromStaged = true;
@@ -207,7 +231,12 @@ function heal() {
   if (!buffer) {
     try {
       const t0 = Date.now();
-      const built = patcher.buildLocalized(ASAR_BAK);
+      const built = patcher.buildLocalized(ASAR_BAK, {
+        mode,
+        locale: cfg.locale,
+        bundleDir: cfg.bundleDir,
+        bundleSource: cfg.bundleSource,
+      });
       buffer = built.buffer;
       console.log(`${TAG} 已完成注入与语法校验 (${built.report.length} 个文件, ${Date.now() - t0} ms, Antigravity ${built.stamp.appVersion || '?'})。`);
     } catch (e) {

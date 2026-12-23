@@ -10,6 +10,7 @@ const path = require('path');
 const { execSync, spawnSync } = require('child_process');
 const { locateAntigravity } = require('./lib/locate');
 const patcher = require('./lib/patcher');
+const officialI18n = require('./lib/official-i18n');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
 const LAUNCHER_BAT = path.join(ROOT_DIR, '启动Antigravity(带自动自愈).bat');
@@ -121,8 +122,11 @@ function main() {
 
   // Final status summary
   const cur = patcher.inspect(loc.asar);
-  const toolHash = patcher.currentToolHash();
-  const upToDate = cur.state === 'localized' && cur.stamp && cur.stamp.tool === toolHash;
+  const cfg = officialI18n.resolveConfig(loc.asar);
+  const toolHash = patcher.currentToolHash({ mode: cfg.mode });
+  const bundleOk = cfg.mode === 'dict' ||
+    (cur.stamp && cur.stamp.bundleDir === cfg.bundleDir && cur.stamp.bundleSource === cfg.bundleSource);
+  const upToDate = cur.state === 'localized' && cur.stamp && cur.stamp.tool === toolHash && bundleOk;
 
   console.log('');
   hr();

@@ -6,6 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 const patcher = require('./lib/patcher');
+const officialI18n = require('./lib/official-i18n');
 
 function log(msg) {
   console.log(`[${new Date().toLocaleTimeString()}] ${msg}`);
@@ -38,7 +39,13 @@ if (!fs.existsSync(inputAsar)) {
 
 try {
   const t0 = Date.now();
-  const { buffer, stamp, report } = patcher.buildLocalized(inputAsar);
+  const cfg = officialI18n.resolveConfig(inputAsar);
+  const { buffer, stamp, report } = patcher.buildLocalized(inputAsar, {
+    mode: cfg.mode,
+    locale: cfg.locale,
+    bundleDir: cfg.bundleDir,
+    bundleSource: cfg.bundleSource,
+  });
   for (const line of report) log('已注入 ' + line);
   log('所有核心脚本语法校验通过');
   patcher.writeFileAtomic(outputAsar, buffer);

@@ -242,6 +242,30 @@ node tool\agy-sandbox-proxy.js --revert
 
 首次打补丁时会在 `resources\bin\language_server.exe.agy-proxy.bak` 留一份原文件；`--revert` 从它恢复。
 
+## 官方语言包模式（默认）
+
+词库模式只覆盖了官方 UI 文本的约 37%（6957 条里命中 2603 条），剩下 62.6% 是英文。
+v2.42 起默认改用 **Google 自带的官方语言包**：
+
+- 从 `language_server.exe` 内嵌的 zip 里抽出全部 web UI 资源（570 个文件，约 49 MB），
+  放到 `%LOCALAPPDATA%\antigravity-zh\webui`
+- 把 `main.js` 里的 `enable-i18n` 试验开关短路成 `return!0;`（只加 9 字节）
+- 在 `app.asar` 的 `dist/languageServer.js` 里给 language server 加上
+  `--locale zh-CN --web_bundle_path <dir>` 两个启动参数
+- 主进程菜单 / 托盘 / 原生弹窗的补丁继续保留（官方包覆盖不到这些）
+
+通过环境变量切换模式：
+
+```powershell
+# 默认 official：官方语言包 + 主进程补丁
+$env:ANTIGRAVITY_ZH_MODE='dict'     # 回到原来的手搓词库模式
+$env:ANTIGRAVITY_ZH_MODE='both'     # 官方包 + 词库一起上（词库补漏）
+$env:ANTIGRAVITY_ZH_MODE='official' # 官方包 only
+```
+
+`official` 抽取失败时自动回退 `dict`；`--status` 会显示当前 `mode` 与 `bundleStamp`。
+换回英文用 `node tool/auto-heal.js --restore`。
+
 ## 复用到其他 Electron 软件
 
 本项目的核心底座（[`tool/lib/asar.js`](tool/lib/asar.js) 零依赖纯内存 ASAR 引擎、母本自愈环、构建版本戳与语法熔断门禁）与具体软件解耦，可直接复用到 **Cursor、Claude Desktop、Postman、Notion、Slack** 等绝大多数 Electron 应用。
